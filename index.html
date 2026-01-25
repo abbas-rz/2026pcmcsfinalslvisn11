@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Exam Focus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        :root {
+            --apple-green: 48, 209, 88;
+            --apple-blue: 10, 132, 255;
+            --apple-purple: 191, 90, 242;
+            --apple-orange: 255, 159, 10;
+        }
+
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui;
+            overflow: hidden; /* Strict Lock Screen: No scrolling allowed */
+            height: 100dvh;
+            width: 100vw;
+            background: radial-gradient(circle at 50% 0%, #2c2c2e 0%, #000000 70%);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .font-sf-display { font-family: "SF Pro Display", sans-serif; letter-spacing: -0.04em; }
+        .font-sf-text { font-family: "SF Pro Text", sans-serif; }
+
+        .native-clock {
+            font-variant-numeric: tabular-nums;
+            line-height: 0.85;
+            filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
+        }
+
+        /* Material: Thick Glass for Live Activities */
+        .glass-activity {
+            background: rgba(28, 28, 30, 0.6);
+            backdrop-filter: blur(30px) saturate(160%);
+            -webkit-backdrop-filter: blur(30px) saturate(160%);
+            border: 0.5px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+        }
+
+        .glass-widget {
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 0.5px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Layout Locking */
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 24px); }
+        
+        @keyframes subtle-float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .float { animation: subtle-float 6s ease-in-out infinite; }
+
+        .progress-glow {
+            filter: blur(4px);
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body class="safe-bottom">
+
+    <!-- Top: Identity & Status -->
+    <header class="pt-12 text-center shrink-0 z-20">
+        <div id="currentDate" class="text-white/70 font-sf-text font-medium text-lg tracking-tight"></div>
+        <div class="flex items-center justify-center gap-2 mt-2">
+             <div class="w-2 h-2 rounded-full shadow-[0_0_10px_white]" id="heroIndicator"></div>
+             <span id="heroSubject" class="text-white font-semibold text-xl tracking-tight"></span>
+        </div>
+    </header>
+
+    <!-- Center: The Clock (Sizing Fixed) -->
+    <main class="flex-grow flex flex-col justify-center items-center z-10 px-4">
+        <div class="flex flex-col items-center w-full max-w-5xl">
+            <div class="flex items-baseline justify-center w-full">
+                 <span id="heroHours" class="native-clock font-sf-display font-bold text-[min(25vw,220px)] text-white">00</span>
+                 <span class="native-clock font-sf-display font-bold text-[min(20vw,200px)] text-white/40 mx-2 mb-4">:</span>
+                 <span id="heroMinutes" class="native-clock font-sf-display font-bold text-[min(25vw,220px)] text-white">00</span>
+            </div>
+            
+            <!-- Live Activity Style HUD -->
+            <div class="mt-4 glass-activity rounded-3xl px-6 py-3 flex items-center gap-4 border border-white/5 float">
+                <span class="text-white font-sf-display font-bold text-3xl tabular-nums" id="heroSeconds">00</span>
+                <div class="h-6 w-px bg-white/20"></div>
+                <div class="flex flex-col">
+                    <span class="text-white/40 text-[10px] uppercase font-bold tracking-widest leading-none">Status</span>
+                    <span class="text-white font-sf-text font-semibold text-sm" id="daysLeftLabel">--</span>
+                </div>
+            </div>
+
+            <!-- AI Intelligence: Mission Briefing -->
+            <div id="aiBriefing" class="mt-8 glass-activity rounded-2xl p-4 max-w-md w-full opacity-0 translate-y-4 transition-all duration-700 hidden">
+                <div class="flex items-center gap-2 mb-1">
+                    <svg class="w-4 h-4 text-blue-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71L12 2z"/></svg>
+                    <span class="text-blue-400 text-[11px] font-bold uppercase tracking-wider">Alfred's Strategy</span>
+                </div>
+                <p id="briefingContent" class="text-white/90 text-xs leading-relaxed italic"></p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom: Horizontal Shelf (Upcoming) -->
+    <footer class="w-full px-6 md:px-12 shrink-0 z-20">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-white/30 text-[11px] font-bold uppercase tracking-[0.2em] mb-4 pl-1">The Queue</div>
+            <div id="upcomingGrid" class="flex gap-4 overflow-x-auto pb-8 no-scrollbar">
+                <!-- Horizontally scrolling widgets for native iPad feel -->
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const apiKey = ""; // Environment handles this
+        const exams = [
+            { id: 'chem', subject: 'Chemistry', date: 'Jan 30', time: '09:00:00', color: 'rgb(48, 209, 88)' },
+            { id: 'phys', subject: 'Physics', date: 'Feb 2', time: '09:00:00', color: 'rgb(48, 209, 88)' },
+            { id: 'eng',  subject: 'English', date: 'Feb 4', time: '09:00:00', color: 'rgb(10, 132, 255)' },
+            { id: 'math', subject: 'Math',    date: 'Feb 11', time: '09:00:00', color: 'rgb(191, 90, 242)' },
+            { id: 'cs',   subject: 'CS',      date: 'Feb 13', time: '09:00:00', color: 'rgb(255, 159, 10)' }
+        ];
+
+        let lastSubject = null;
+
+        async function getAIBriefing(subject) {
+            if (lastSubject === subject) return;
+            lastSubject = subject;
+            
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `Act as Alfred from Batman. Provide a sharp, blunt, 20-word strategy for Abbas Raza to prepare for his ${subject} exam. Focus on high-intensity efficiency.` }] }]
+                    })
+                });
+                const data = await response.json();
+                const text = data.candidates[0].content.parts[0].text;
+                
+                const box = document.getElementById('aiBriefing');
+                document.getElementById('briefingContent').innerText = text;
+                box.classList.remove('hidden');
+                setTimeout(() => {
+                    box.classList.add('opacity-100', 'translate-y-0');
+                }, 100);
+            } catch (e) {}
+        }
+
+        function formatTime(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            return {
+                days: Math.floor(totalSeconds / 86400),
+                hours: Math.floor((totalSeconds % 86400) / 3600),
+                minutes: Math.floor((totalSeconds % 3600) / 60),
+                seconds: totalSeconds % 60,
+                totalHours: Math.floor(totalSeconds / 3600)
+            };
+        }
+
+        function update() {
+            const now = new Date();
+            document.getElementById('currentDate').innerText = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+            const upcoming = exams.map(e => ({ ...e, d: new Date(`${e.date}, ${now.getFullYear()} ${e.time}`) }))
+                                 .filter(e => e.d > now)
+                                 .sort((a, b) => a.d - b.d);
+
+            if (!upcoming.length) return;
+
+            const hero = upcoming[0];
+            const diff = hero.d - now;
+            const t = formatTime(diff);
+
+            document.getElementById('heroSubject').innerText = hero.subject;
+            document.getElementById('heroIndicator').style.backgroundColor = hero.color;
+            document.getElementById('heroHours').innerText = t.totalHours.toString().padStart(2, '0');
+            document.getElementById('heroMinutes').innerText = t.minutes.toString().padStart(2, '0');
+            document.getElementById('heroSeconds').innerText = t.seconds.toString().padStart(2, '0');
+            document.getElementById('daysLeftLabel').innerText = `${t.days} Days / T-Minus ${t.totalHours}h`;
+
+            getAIBriefing(hero.subject);
+
+            // Render Shelf
+            const grid = document.getElementById('upcomingGrid');
+            grid.innerHTML = upcoming.slice(1).map(e => {
+                const et = formatTime(e.d - now);
+                return `
+                    <div class="glass-widget min-w-[180px] p-4 rounded-2xl flex flex-col justify-between h-28 shrink-0">
+                        <div class="flex justify-between items-start">
+                            <span class="text-sm font-bold text-white/90">${e.subject}</span>
+                            <div class="w-1.5 h-1.5 rounded-full" style="background: ${e.color}"></div>
+                        </div>
+                        <div class="mt-auto">
+                            <div class="text-xl font-bold font-sf-display">${et.days}d <span class="text-[10px] opacity-40 uppercase">Remaining</span></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        setInterval(update, 1000);
+        update();
+    </script>
+</body>
+</html>
